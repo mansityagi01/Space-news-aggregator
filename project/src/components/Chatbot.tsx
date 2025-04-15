@@ -402,9 +402,10 @@
 
 // export default CosmicChatbot;
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Image as ImageIcon, FileText, Volume2, Mic } from 'lucide-react';
+import { X, Send, ImageIcon, FileText, Volume2, Mic } from 'lucide-react';
 import { GoogleGenerativeAI, GenerativeModel } from '@google/generative-ai';
 import * as pdfjsLib from 'pdfjs-dist';
+import SpaceBackground from './SpaceBackground'; // Import the SpaceBackground component
 
 // Set up pdf.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js`;
@@ -418,7 +419,6 @@ interface Message {
 }
 
 const CosmicChatbot: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -430,6 +430,7 @@ const CosmicChatbot: React.FC = () => {
   const recognitionRef = useRef<any>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const isSpeakingRef = useRef<boolean>(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Gemini API setup with hardcoded API key
   const API_KEY = 'AIzaSyAr36mv2KIQ8KLvVl7lXuZKf6EMh7piaYg'; // Replace with your actual Gemini API key
@@ -456,9 +457,9 @@ const CosmicChatbot: React.FC = () => {
     model = null;
   }
 
-  // Initialize with cosmic welcome message (no speech)
+  // Initialize with cosmic welcome message
   useEffect(() => {
-    if (isOpen && messages.length === 0) {
+    if (messages.length === 0) {
       setTimeout(() => {
         const welcomeMessage: Message = {
           role: 'assistant',
@@ -466,9 +467,9 @@ const CosmicChatbot: React.FC = () => {
             '🌌 *Welcome, celestial traveler...* \n\nI am your guide to the cosmos. \n\nWhat mysteries of the universe shall we explore today?',
         };
         setMessages([welcomeMessage]);
-      }, 1500);
+      }, 1000);
     }
-  }, [isOpen]);
+  }, []);
 
   // Initialize speech recognition and synthesis
   useEffect(() => {
@@ -505,14 +506,17 @@ const CosmicChatbot: React.FC = () => {
     };
   }, []);
 
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
   const speakMessage = (text: string) => {
     if (synthRef.current) {
       if (isSpeakingRef.current) {
-        // Stop speaking if already speaking
         synthRef.current.cancel();
         isSpeakingRef.current = false;
       } else {
-        // Speak the full reply, cleaned of markdown and newlines
         const cleanedText = text.replace(/\*/g, '').replace(/\n/g, ' ');
         const utterance = new SpeechSynthesisUtterance(cleanedText);
         utterance.rate = 0.9;
@@ -576,7 +580,6 @@ const CosmicChatbot: React.FC = () => {
       setSelectedFile(file);
       setIsFileUploading(true);
 
-      // Check file size (50MB limit)
       if (file.size > 50 * 1024 * 1024) {
         setFileData(null);
         setIsFileUploading(false);
@@ -595,7 +598,6 @@ const CosmicChatbot: React.FC = () => {
           file.type === 'application/vnd.ms-powerpoint' ||
           file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
         ) {
-          // PPT/PPTX: Store base64 for Gemini to handle (no client-side text extraction)
           const base64Data = await fileToBase64(file);
           setFileData(base64Data);
         } else if (
@@ -638,7 +640,6 @@ const CosmicChatbot: React.FC = () => {
         const response = await result.response;
         return response.text() || 'No analysis available';
       } else {
-        // For PDF, PPT, or code, send file content as text
         const result = await model.generateContent([`${prompt}\n\nFile content:\n${fileData}`]);
         const response = await result.response;
         return response.text() || 'No analysis available';
@@ -737,162 +738,161 @@ const CosmicChatbot: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
-      {isOpen ? (
-        <div className="bg-black rounded-lg shadow-xl w-96 h-[600px] flex flex-col border border-indigo-500">
-          <div className="p-4 border-b border-indigo-500 flex justify-between items-center bg-gradient-to-r from-indigo-900 to-purple-900 text-white rounded-t-lg">
-            <h3 className="font-semibold text-xl">🌠 Cosmic Guide</h3>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                if (synthRef.current) {
-                  synthRef.current.cancel();
-                }
-              }}
-              className="text-white hover:text-gray-200"
+    <div className="min-h-screen w-full flex items-center justify-center bg-gray-900 relative overflow-hidden">
+      {/* Use SpaceBackground component */}
+      <SpaceBackground />
+
+      {/* Chat Interface */}
+      <div className="w-full max-w-[600px] h-[80vh] flex flex-col bg-gray-900/90 backdrop-blur-md rounded-2xl shadow-2xl border border-indigo-500/50 overflow-hidden">
+        <div className="p-4 flex justify-between items-center bg-gradient-to-r from-indigo-900/80 to-purple-900/80 text-white">
+          <h3 className="font-semibold text-xl tracking-wide">🌌 Cosmic Guide</h3>
+          <button
+            onClick={() => window.close()}
+            className="text-white hover:text-gray-300 transition-colors"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+        <div className="flex-1 p-4 overflow-y-auto space-y-4">
+          {messages.map((message, index) => (
+            <div
+              key={index}
+              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}
             >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          <div className="flex-1 p-4 overflow-y-auto bg-gradient-to-b from-gray-900 to-gray-800">
-            {messages.map((message, index) => (
-              <div key={index} className={`mb-4 ${message.role === 'user' ? 'text-right' : 'text-left'}`}>
-                <div
-                  className={`inline-block p-3 rounded-lg max-w-[80%] ${
-                    message.role === 'user' ? 'bg-indigo-700 text-white' : 'bg-gray-700 text-indigo-100'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap">
-                    {message.content.split('*').map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part))}
-                  </div>
-                  {message.imageUrl && (
-                    <div className="mt-2">
-                      <img
-                        src={message.imageUrl}
-                        alt="Uploaded image"
-                        className="max-w-full max-h-48 rounded border border-indigo-400"
-                      />
-                    </div>
-                  )}
-                  {message.fileUrl && !message.imageUrl && (
-                    <div className="mt-2 text-sm text-indigo-300">
-                      Uploaded {message.fileType || 'file'}
-                    </div>
-                  )}
-                  {message.role === 'assistant' && (
-                    <button
-                      onClick={() => speakMessage(message.content)}
-                      className="mt-1 text-xs flex items-center text-indigo-300 hover:text-indigo-100"
-                    >
-                      <Volume2 className="h-3 w-3 mr-1" /> Hear this
-                    </button>
+              <div
+                className={`max-w-[80%] p-3 rounded-lg shadow-sm ${
+                  message.role === 'user'
+                    ? 'bg-indigo-700 text-white'
+                    : 'bg-gray-800/80 text-indigo-100 border border-indigo-500/30'
+                }`}
+              >
+                <div className="whitespace-pre-wrap text-sm">
+                  {message.content.split('*').map((part, i) =>
+                    i % 2 === 1 ? <strong key={i}>{part}</strong> : part
                   )}
                 </div>
-              </div>
-            ))}
-            {isLoading && (
-              <div className="text-left mb-4">
-                <div className="inline-block p-3 rounded-lg bg-gray-700 text-indigo-100">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
-                    <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" style={{ animationDelay: '0.2s' }}></div>
-                    <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" style={{ animationDelay: '0.4s' }}></div>
-                    <span className="text-xs">Consulting the cosmic database...</span>
+                {message.imageUrl && (
+                  <div className="mt-2">
+                    <img
+                      src={message.imageUrl}
+                      alt="Uploaded image"
+                      className="max-w-full max-h-48 rounded border border-indigo-400/50"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = 'https://via.placeholder.com/300x300?text=Image+Not+Available';
+                      }}
+                    />
                   </div>
-                </div>
+                )}
+                {message.fileUrl && !message.imageUrl && (
+                  <div className="mt-2 text-xs text-indigo-300">
+                    Uploaded {message.fileType || 'file'}
+                  </div>
+                )}
+                {message.role === 'assistant' && (
+                  <button
+                    onClick={() => speakMessage(message.content)}
+                    className="mt-2 text-xs flex items-center text-indigo-400 hover:text-indigo-200 transition-colors"
+                  >
+                    <Volume2 className="h-3 w-3 mr-1" /> Hear this
+                  </button>
+                )}
               </div>
-            )}
-          </div>
-          {selectedFile && (
-            <div className="px-4 py-2 bg-gray-800 border-t border-indigo-500">
-              <div className="flex items-center justify-between">
+            </div>
+          ))}
+          {isLoading && (
+            <div className="flex justify-start">
+              <div className="p-3 rounded-lg bg-gray-800/80 text-indigo-100 border border-indigo-500/30">
                 <div className="flex items-center space-x-2">
-                  {selectedFile.type.startsWith('image/') ? (
-                    <ImageIcon className="h-4 w-4 text-indigo-300" />
-                  ) : (
-                    <FileText className="h-4 w-4 text-indigo-300" />
-                  )}
-                  <span className="text-sm text-indigo-200 truncate">
-                    {isFileUploading ? 'Processing...' : selectedFile.name}
-                  </span>
+                  <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
+                  <div
+                    className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"
+                    style={{ animationDelay: '0.2s' }}
+                  ></div>
+                  <div
+                    className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"
+                    style={{ animationDelay: '0.4s' }}
+                  ></div>
+                  <span className="text-xs">Consulting the cosmos...</span>
                 </div>
-                <button onClick={removeSelectedFile} className="text-red-400 hover:text-red-300">
-                  <X className="h-4 w-4" />
-                </button>
               </div>
             </div>
           )}
-          <form onSubmit={sendMessage} className="p-4 border-t border-indigo-500 bg-gray-900 flex items-center">
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileSelect}
-              className="hidden"
-              accept="image/*,.pdf,.ppt,.pptx,.py,.js,.ts,.cpp,.java,.txt"
-            />
-            <button
-              type="button"
-              onClick={triggerFileInput}
-              className="p-2 text-indigo-300 hover:text-indigo-100"
-              title="Upload file"
-              disabled={isFileUploading}
-            >
-              <FileText className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleSpeechRecognition}
-              className={`p-2 mx-2 rounded-full ${
-                isListening ? 'bg-red-500 text-white animate-pulse' : 'text-indigo-300 hover:text-indigo-100'
-              }`}
-              title={isListening ? 'Listening...' : 'Speak to the cosmos'}
-            >
-              <Mic className="h-5 w-5" />
-            </button>
-            <input
-              type="text"
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              placeholder="Ask about the cosmos or uploaded file..."
-              className="flex-1 p-3 border border-indigo-500 rounded-lg bg-gray-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              disabled={isFileUploading}
-            />
-            <button
-              type="submit"
-              disabled={isLoading || isFileUploading || (!input.trim() && !selectedFile)}
-              className={`p-3 ml-2 rounded-full ${
-                isLoading || isFileUploading || (!input.trim() && !selectedFile)
-                  ? 'bg-gray-700 text-gray-500'
-                  : 'bg-indigo-600 text-white hover:bg-indigo-700'
-              }`}
-              title="Send to the stars"
-            >
-              <Send className="h-5 w-5" />
-            </button>
-          </form>
+          <div ref={messagesEndRef} />
         </div>
-      ) : (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-5 rounded-full shadow-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-300 animate-pulse"
-          style={{ boxShadow: '0 0 20px rgba(99, 102, 241, 0.7)' }}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-8 w-8"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+        {selectedFile && (
+          <div className="px-4 py-2 bg-gray-800/50 border-t border-indigo-500/30">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                {selectedFile.type.startsWith('image/') ? (
+                  <ImageIcon className="h-4 w-4 text-indigo-300" />
+                ) : (
+                  <FileText className="h-4 w-4 text-indigo-300" />
+                )}
+                <span className="text-sm text-indigo-200 truncate">
+                  {isFileUploading ? 'Processing...' : selectedFile.name}
+                </span>
+              </div>
+              <button
+                onClick={removeSelectedFile}
+                className="text-red-400 hover:text-red-300 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        <form onSubmit={sendMessage} className="p-4 bg-gray-900/50 border-t border-indigo-500/30 flex items-center gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileSelect}
+            className="hidden"
+            accept="image/*,.pdf,.ppt,.pptx,.py,.js,.ts,.cpp,.java,.txt"
+          />
+          <button
+            type="button"
+            onClick={triggerFileInput}
+            className="p-2 text-indigo-300 hover:text-indigo-100 transition-colors"
+            title="Upload file"
+            disabled={isFileUploading}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"
-            />
-          </svg>
-        </button>
-      )}
+            <ImageIcon className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleSpeechRecognition}
+            className={`p-2 rounded-full ${
+              isListening
+                ? 'bg-red-500 text-white animate-pulse'
+                : 'text-indigo-300 hover:text-indigo-100'
+            } transition-colors`}
+            title={isListening ? 'Listening...' : 'Speak to the cosmos'}
+          >
+            <Mic className="h-5 w-5" />
+          </button>
+          <input
+            type="text"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder="Ask about the cosmos or uploaded file..."
+            className="flex-1 p-2 bg-gray-800/50 text-white border border-indigo-500/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all"
+            disabled={isFileUploading}
+          />
+          <button
+            type="submit"
+            disabled={isLoading || isFileUploading || (!input.trim() && !selectedFile)}
+            className={`p-2 rounded-full ${
+              isLoading || isFileUploading || (!input.trim() && !selectedFile)
+                ? 'bg-gray-700 text-gray-500'
+                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+            } transition-colors`}
+            title="Send to the stars"
+          >
+            <Send className="h-5 w-5" />
+          </button>
+        </form>
+      </div>
     </div>
   );
 };
