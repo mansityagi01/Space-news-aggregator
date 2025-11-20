@@ -368,7 +368,12 @@ function MainAppContent() {
   }, [searchQuery]);
 
   useEffect(() => {
-    emailjs.init("wB3rRkJxjGVTCCFl2");
+    const emailjsPublicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    if (emailjsPublicKey) {
+      emailjs.init(emailjsPublicKey);
+    } else {
+      console.error("EmailJS public key is not defined in .env file");
+    }
   }, []);
 
   useEffect(() => {
@@ -536,10 +541,9 @@ function MainAppContent() {
       console.log("Sending with params:", templateParams);
 
       const response = await emailjs.send(
-        "service_hohw2g7",
-        "template_t6i5nuf",
-        templateParams,
-        "oGIeZF1OVqzJvhJT2"
+        import.meta.env.VITE_EMAILJS_SERVICE_ID!,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID!,
+        templateParams
       );
 
       console.log("Email sent successfully:", response);
@@ -643,10 +647,9 @@ function MainAppContent() {
       };
 
       const response = await emailjs.send(
-        "service_hohw2g7",
-        "template_t6i5nuf",
-        templateParams,
-        "oGIeZF1OVqzJvhJT2"
+        import.meta.env.VITE_EMAILJS_SERVICE_ID!,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID!,
+        templateParams
       );
 
       console.log("Reset password email sent successfully:", response);
@@ -688,7 +691,7 @@ function MainAppContent() {
   if (!isLoggedIn) {
     return (
       <GoogleOAuthProvider
-        clientId="3477492199-apsb0cp7tc1cuq8ug14tl80pj1l72bkg.apps.googleusercontent.com"
+        clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}
       >
         <div className="min-h-screen">
           <SpaceBackground />

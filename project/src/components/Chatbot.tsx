@@ -22,7 +22,7 @@
 //   const isSpeakingRef = useRef<boolean>(false);
 
 //   // Gemini API setup with hardcoded API key
-//   const API_KEY = 'AIzaSyAr36mv2KIQ8KLvVl7lXuZKf6EMh7piaYg'; // Replace with your actual Gemini API key
+//   const API_KEY = import.meta.env.VITE_GEMINI_API_KEY; // Replace with your actual Gemini API key // Replace with your actual Gemini API key
 //   let model: GenerativeModel | null = null;
 //   try {
 //     if (!API_KEY) {
@@ -439,30 +439,40 @@ const CosmicChatbot: React.FC = () => {
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const isSpeakingRef = useRef<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const modelRef = useRef<GenerativeModel | null>(null);
+  const visionModelRef = useRef<GenerativeModel | null>(null);
 
-  const API_KEY = 'AIzaSyAr36mv2KIQ8KLvVl7lXuZKf6EMh7piaYg'; // Replace with your actual Gemini API key
-  let model: GenerativeModel | null = null;
-  try {
+  // Initialize Gemini models once
+  useEffect(() => {
+    const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+    
     if (!API_KEY) {
-      throw new Error('Gemini API key is missing.');
+      console.error('FATAL ERROR: Gemini API key is missing in .env file');
+      console.log('Please ensure VITE_GEMINI_API_KEY is set in your .env file');
+      return;
     }
-    const genAI = new GoogleGenerativeAI(API_KEY);
-    model = genAI.getGenerativeModel({
-      model: 'gemini-1.5-flash',
-      generationConfig: {
-        temperature: 0.8,
-        topP: 0.95,
-        topK: 40,
-        maxOutputTokens: 4096,
-        responseMimeType: 'text/plain',
-      },
-    });
-    console.log('Gemini Model Initialized Successfully.');
-  } catch (e) {
-    console.error(`FATAL ERROR initializing Gemini: ${e}`);
-    console.log('Please ensure the Gemini API key is set correctly.');
-    model = null;
-  }
+
+    try {
+      const genAI = new GoogleGenerativeAI(API_KEY);
+      
+      // Use the latest stable model that supports both text and vision
+      modelRef.current = genAI.getGenerativeModel({
+        model: 'gemini-2.5-flash',
+      });
+      
+      // Same model can handle both text and images in the latest version
+      visionModelRef.current = genAI.getGenerativeModel({
+        model: 'gemini-2.5-flash',
+      });
+      
+      console.log('✅ Gemini Models Initialized Successfully with API key:', API_KEY.substring(0, 10) + '...');
+    } catch (e) {
+      console.error(`FATAL ERROR initializing Gemini: ${e}`);
+      console.log('Please ensure the Gemini API key is valid.');
+      modelRef.current = null;
+      visionModelRef.current = null;
+    }
+  }, []);
 
   // Initialize with welcome message and create a new chat
   useEffect(() => {
@@ -630,14 +640,15 @@ const CosmicChatbot: React.FC = () => {
   };
 
   const analyzeFileWithGemini = async (fileData: string, fileType: string, prompt: string): Promise<string> => {
-    if (!model) return 'Gemini API is not initialized. Please check the API key.';
     try {
       if (fileType.startsWith('image/')) {
+        if (!visionModelRef.current) return 'Gemini Vision API is not initialized. Please check the API key.';
         const imagePart = { inlineData: { data: fileData.split(',')[1], mimeType: fileType } };
-        const result = await model.generateContent([prompt, imagePart]);
+        const result = await visionModelRef.current.generateContent([prompt, imagePart]);
         return result.response.text() || 'No analysis available';
       } else {
-        const result = await model.generateContent([`${prompt}\n\nFile content:\n${fileData}`]);
+        if (!modelRef.current) return 'Gemini API is not initialized. Please check the API key.';
+        const result = await modelRef.current.generateContent([`${prompt}\n\nFile content:\n${fileData}`]);
         return result.response.text() || 'No analysis available';
       }
     } catch (error) {
@@ -674,7 +685,12 @@ const CosmicChatbot: React.FC = () => {
     setIsLoading(true);
 
     try {
-      if (!model) throw new Error('Gemini API not initialized');
+      if (!modelRef.current) {
+        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+        console.error('❌ Model not initialized. API Key present:', !!apiKey);
+        console.error('API Key value:', apiKey ? `${apiKey.substring(0, 10)}...` : 'MISSING');
+        throw new Error('Gemini API not initialized - Check console for details');
+      }
       let assistantMessage: Message = {
         role: 'assistant',
         content: '',
@@ -688,15 +704,18 @@ const CosmicChatbot: React.FC = () => {
         const analysis = await analyzeFileWithGemini(fileData, selectedFile.type || selectedFile.name, analysisPrompt);
         assistantMessage.content = `File Analysis: ${analysis}\n\n*Summary:* ${analysis.slice(0, 100)}...`;
       } else {
-        const result = await model.generateContent(userMessage || 'Tell me about the cosmos');
+        const result = await modelRef.current.generateContent(userMessage || 'Tell me about the cosmos');
         assistantMessage.content = result.response.text() || 'No cosmic wisdom available';
       }
 
       setMessages(prev => [...prev, assistantMessage]);
       updateChatTitle();
     } catch (error) {
-      console.error('Error:', error);
-      const errorMessage: Message = { role: 'assistant', content: 'The cosmic signals are weak... Please try again, traveler.' };
+      console.error('❌ Chatbot Error:', error);
+      const errorMessage: Message = { 
+        role: 'assistant', 
+        content: `The cosmic signals are weak... ${error instanceof Error ? error.message : 'Please try again, traveler.'}\n\n🔍 Check browser console for details.` 
+      };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
