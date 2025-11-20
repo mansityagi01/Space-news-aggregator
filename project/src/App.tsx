@@ -53,6 +53,8 @@ function MainAppContent() {
   const [error, setError] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [otp, setOtp] = useState('');
   const [verificationStep, setVerificationStep] = useState(false);
   const [generatedOtp, setGeneratedOtp] = useState('');
@@ -64,6 +66,7 @@ function MainAppContent() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [resetPasswordOtp, setResetPasswordOtp] = useState('');
   const [showResetPasswordForm, setShowResetPasswordForm] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
 
   const topics = ['Mars Missions', 'Satellite Launches', 'Space Exploration', 'Astronomy', 'Space Technology', 'NASA', 'SpaceX'];
 
@@ -533,10 +536,10 @@ function MainAppContent() {
       console.log("Sending with params:", templateParams);
 
       const response = await emailjs.send(
-        "service_dgquu24",
+        "service_hohw2g7",
         "template_t6i5nuf",
         templateParams,
-        "wB3rRkJxjGVTCCFl2"
+        "oGIeZF1OVqzJvhJT2"
       );
 
       console.log("Email sent successfully:", response);
@@ -640,19 +643,21 @@ function MainAppContent() {
       };
 
       const response = await emailjs.send(
-        "service_dgquu24",
+        "service_hohw2g7",
         "template_t6i5nuf",
         templateParams,
-        "wB3rRkJxjGVTCCFl2"
+        "oGIeZF1OVqzJvhJT2"
       );
 
       console.log("Reset password email sent successfully:", response);
       setGeneratedOtp(otp);
       setShowResetPasswordForm(true);
+      setResetEmailSent(true);
       setError('');
     } catch (error: any) {
       console.error("EmailJS Error:", error);
       setError(`Failed to send reset password OTP: ${error.text || 'Please try again.'}`);
+      setResetEmailSent(false);
     }
   };
 
@@ -708,7 +713,99 @@ function MainAppContent() {
                 )}
                 <form onSubmit={verificationStep ? verifyOTP : (showRegistrationForm ? handleRegister : handleLogin)} className="mt-8 space-y-6">
                   <div className="space-y-4">
-                    {!showRegistrationForm ? (
+                    {showRegistrationForm ? (
+                      <div className="space-y-4">
+                        <input
+                          type="text"
+                          placeholder="Username"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        />
+                        <input
+                          type="email"
+                          placeholder="Email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        />
+                        <div className="relative">
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            placeholder="Password"
+                            value={password}
+                            onChange={handlePasswordChange}
+                            className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                          >
+                            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type={showConfirmPassword ? "text" : "password"}
+                            placeholder="Confirm Password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                          >
+                            {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                          </button>
+                        </div>
+                        {verificationStep ? (
+                          <div className="space-y-4">
+                            <div className="flex items-center space-x-2 text-sm text-gray-600">
+                              <Mail className="h-4 w-4" />
+                              <span>Enter the 6-digit OTP sent to {email}</span>
+                            </div>
+                            <input
+                              type="text"
+                              value={otp}
+                              onChange={(e) => setOtp(e.target.value)}
+                              placeholder="Enter OTP"
+                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              maxLength={6}
+                            />
+                            {emailSent && (
+                              <div className="text-sm text-green-600">
+                                OTP has been sent to your email address
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="submit"
+                            className="mt-4 w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                          >
+                            Create Account
+                          </button>
+                        )}
+                        <div className="flex items-center justify-between mt-4">
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setShowRegistrationForm(false);
+                              setVerificationStep(false);
+                              setOtp('');
+                              setGeneratedOtp('');
+                              setEmailSent(false);
+                            }}
+                            className="text-sm text-indigo-600 hover:text-indigo-500"
+                          >
+                            Back to Login
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
                       <div>
                         {!showForgotPassword ? (
                           <div>
@@ -719,13 +816,22 @@ function MainAppContent() {
                               onChange={(e) => setEmail(e.target.value)}
                               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             />
-                            <input
-                              type="password"
-                              placeholder="Password"
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            />
+                            <div className="relative">
+                              <input
+                                type={showLoginPassword ? "text" : "password"}
+                                placeholder="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowLoginPassword(!showLoginPassword)}
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                              >
+                                {showLoginPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                              </button>
+                            </div>
                             <div className="flex items-center justify-end mt-4">
                               <button
                                 onClick={(e) => {
@@ -761,6 +867,11 @@ function MainAppContent() {
                                 >
                                   Send OTP
                                 </button>
+                                {resetEmailSent && (
+                                  <div className="mt-2 text-sm text-green-600">
+                                    OTP sent successfully to your email address
+                                  </div>
+                                )}
                                 <div className="flex items-center justify-end mt-4">
                                   <button
                                     onClick={(e) => {
@@ -809,69 +920,6 @@ function MainAppContent() {
                                 </div>
                               </div>
                             )}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div>
-                        <input
-                          type="text"
-                          placeholder="Username"
-                          value={username}
-                          onChange={(e) => setUsername(e.target.value)}
-                          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        />
-                        <input
-                          type="email"
-                          placeholder="Email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        />
-                        <input
-                          type="password"
-                          placeholder="Password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        />
-                        <input
-                          type="password"
-                          placeholder="Confirm Password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="mt-4 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        />
-                        <div className="flex items-center justify-between mt-4">
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setShowRegistrationForm(false);
-                            }}
-                            className="text-sm text-indigo-600 hover:text-indigo-500"
-                          >
-                            Back to Login
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {verificationStep && (
-                      <div className="space-y-4">
-                        <div className="flex items-center space-x-2 text-sm text-gray-600">
-                          <Mail className="h-4 w-4" />
-                          <span>Enter the 6-digit OTP sent to {email}</span>
-                        </div>
-                        <input
-                          type="text"
-                          value={otp}
-                          onChange={(e) => setOtp(e.target.value)}
-                          placeholder="Enter OTP"
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          maxLength={6}
-                        />
-                        {emailSent && (
-                          <div className="text-sm text-green-600">
-                            OTP has been sent to your email address
                           </div>
                         )}
                       </div>
